@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление платежами</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 20px;
+            margin-right: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .btn-save {
+            background-color: #4CAF50;
+            color: white;
+        }
+        .btn-save:hover {
+            background-color: #45a049;
+        }
+        .btn-reset {
+            background-color: #f44336;
+            color: white;
+        }
+        .btn-reset:hover {
+            background-color: #da190b;
+        }
+        .btn-document {
+            background-color: #2196F3;
+            color: white;
+            margin-bottom: 20px;
+        }
+        .btn-document:hover {
+            background-color: #0b7dda;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        .actions button {
+            padding: 5px 10px;
+            margin: 2px;
+        }
+        .btn-edit {
+            background-color: #2196F3;
+            color: white;
+        }
+        .btn-edit:hover {
+            background-color: #0b7dda;
+        }
+        .btn-delete {
+            background-color: #ff5252;
+            color: white;
+        }
+        .btn-delete:hover {
+            background-color: #ff0000;
+        }
+        .notification {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            display: none;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        .edit-form {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            display: inline-block;
+            padding: 10px 20px;
+            margin-right: 10px;
+            background-color: #6c757d;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .nav-links a:hover {
+            background-color: #5a6268;
+        }
+        .nav-links a.active {
+            background-color: #007bff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Навигация -->
+        <div class="nav-links">
+            <a href="/" class="active">Управление платежами</a>
+            <a href="/document">Генератор документов</a>
+        </div>
+
+        <!-- Заголовок и кнопка -->
+        <div class="header-actions">
+            <h1>Управление платежами за жилье</h1>
+            <button class="btn-document" onclick="window.location.href='/document'">
+                📄 Создать платежный документ
+            </button>
+        </div>
+
+        <!-- Уведомления -->
+        <div id="notification" class="notification"></div>
+
+        <!-- Форма добавления платежа -->
+        <h2>Добавить новый платеж</h2>
+        <form id="paymentForm">
+            <div class="form-group">
+                <label for="house_number">Номер дома:</label>
+                <input type="number" id="house_number" name="house_number" required min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="apartment_number">Номер квартиры:</label>
+                <input type="number" id="apartment_number" name="apartment_number" required min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="residents_count">Количество проживающих:</label>
+                <input type="number" id="residents_count" name="residents_count" required min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="area">Площадь (м²):</label>
+                <input type="number" id="area" name="area" step="0.01" required min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="payment_amount">Сумма платежа:</label>
+                <input type="number" id="payment_amount" name="payment_amount" step="0.01" required min="0">
+            </div>
+
+            <div class="form-group">
+                <label for="payment_month">Месяц оплаты:</label>
+                <select id="payment_month" name="payment_month" required>
+                    <option value="">Выберите месяц</option>
+                    <option value="1">Январь</option>
+                    <option value="2">Февраль</option>
+                    <option value="3">Март</option>
+                    <option value="4">Апрель</option>
+                    <option value="5">Май</option>
+                    <option value="6">Июнь</option>
+                    <option value="7">Июль</option>
+                    <option value="8">Август</option>
+                    <option value="9">Сентябрь</option>
+                    <option value="10">Октябрь</option>
+                    <option value="11">Ноябрь</option>
+                    <option value="12">Декабрь</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="payment_year">Год оплаты:</label>
+                <input type="number" id="payment_year" name="payment_year" min="2000" max="2100" required value="2024">
+            </div>
+
+            <button type="submit" class="btn-save">Сохранить</button>
+            <button type="reset" class="btn-reset">Сбросить</button>
+        </form>
+
+        <!-- Форма редактирования -->
+        <div id="editForm" class="edit-form">
+            <h2>Редактировать платеж</h2>
+            <form id="paymentEditForm">
+                <input type="hidden" id="edit_id" name="id_payment">
+                <div class="form-group">
+                    <label for="edit_house_number">Номер дома:</label>
+                    <input type="number" id="edit_house_number" name="house_number" required min="1">
+                </div>
+                <div class="form-group">
+                    <label for="edit_apartment_number">Номер квартиры:</label>
+                    <input type="number" id="edit_apartment_number" name="apartment_number" required min="1">
+                </div>
+                <div class="form-group">
+                    <label for="edit_residents_count">Количество проживающих:</label>
+                    <input type="number" id="edit_residents_count" name="residents_count" required min="1">
+                </div>
+                <div class="form-group">
+                    <label for="edit_area">Площадь (м²):</label>
+                    <input type="number" id="edit_area" name="area" step="0.01" required min="1">
+                </div>
+                <div class="form-group">
+                    <label for="edit_payment_amount">Сумма платежа:</label>
+                    <input type="number" id="edit_payment_amount" name="payment_amount" step="0.01" required min="0">
+                </div>
+                <div class="form-group">
+                    <label for="edit_payment_month">Месяц оплаты:</label>
+                    <select id="edit_payment_month" name="payment_month" required>
+                        <option value="">Выберите месяц</option>
+                        <option value="1">Январь</option>
+                        <option value="2">Февраль</option>
+                        <option value="3">Март</option>
+                        <option value="4">Апрель</option>
+                        <option value="5">Май</option>
+                        <option value="6">Июнь</option>
+                        <option value="7">Июль</option>
+                        <option value="8">Август</option>
+                        <option value="9">Сентябрь</option>
+                        <option value="10">Октябрь</option>
+                        <option value="11">Ноябрь</option>
+                        <option value="12">Декабрь</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit_payment_year">Год оплаты:</label>
+                    <input type="number" id="edit_payment_year" name="payment_year" min="2000" max="2100" required>
+                </div>
+                <button type="submit" class="btn-save">Обновить</button>
+                <button type="button" class="btn-reset" onclick="cancelEdit()">Отмена</button>
+            </form>
+        </div>
+
+        <hr>
+
+        <!-- Таблица с платежами -->
+        <h2>Список платежей</h2>
+        <div id="loading" class="loading">Загрузка данных...</div>
+        <table id="paymentsTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Дом</th>
+                    <th>Квартира</th>
+                    <th>Проживающие</th>
+                    <th>Площадь</th>
+                    <th>Сумма</th>
+                    <th>Период</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody id="paymentsBody">
+                <!-- Данные будут загружены через JavaScript -->
+            </tbody>
+        </table>
+
+        <!-- Дополнительная кнопка внизу -->
+        <div style="margin-top: 30px; text-align: center;">
+            <button class="btn-document" onclick="window.location.href='/document'">
+                📄 Перейти к созданию платежного документа
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Базовый URL API
+        const API_URL = 'http://localhost:8000/api';
+        let currentEditId = null;
+
+        // Загрузка платежей при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPayments();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('paymentForm').addEventListener('submit', handleFormSubmit);
+            document.getElementById('paymentEditForm').addEventListener('submit', handleEditSubmit);
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            await savePayment();
+        }
+
+        async function handleEditSubmit(e) {
+            e.preventDefault();
+            await updatePayment();
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.style.display = 'block';
+
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 5000);
+        }
+
+        async function loadPayments() {
+            try {
+                document.getElementById('loading').style.display = 'block';
+                const response = await fetch(`${API_URL}/payments`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const payments = await response.json();
+                renderPayments(payments);
+            } catch (error) {
+                console.error('Error loading payments:', error);
+                showNotification('Ошибка загрузки данных: ' + error.message, 'error');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function renderPayments(payments) {
+            const tableBody = document.getElementById('paymentsBody');
+
+            if (!payments || payments.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="8" style="text-align: center;">Нет данных</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = '';
+
+            payments.forEach(payment => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${payment.id_payment}</td>
+                    <td>${payment.id_house}</td>
+                    <td>${payment.apartment_number}</td>
+                    <td>${payment.residents_count}</td>
+                    <td>${payment.area} м²</td>
+                    <td>${payment.payment_amount ? payment.payment_amount.toFixed(2) : '0.00'} руб.</td>
+                    <td>${getMonthName(payment.payment_month)} ${payment.payment_year}</td>
+                    <td class="actions">
+                        <button class="btn-edit" onclick="editPayment(${payment.id_payment})">✏️ Редактировать</button>
+                        <button class="btn-delete" onclick="deletePayment(${payment.id_payment})">🗑️ Удалить</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function getMonthName(monthNumber) {
+            const months = [
+                'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+                'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+            ];
+            return months[monthNumber - 1] || monthNumber;
+        }
+
+        async function savePayment() {
+            const formData = {
+                id_house: parseInt(document.getElementById('house_number').value),
+                apartment_number: parseInt(document.getElementById('apartment_number').value),
+                residents_count: parseInt(document.getElementById('residents_count').value),
+                area: parseFloat(document.getElementById('area').value),
+                payment_amount: parseFloat(document.getElementById('payment_amount').value),
+                payment_month: parseInt(document.getElementById('payment_month').value),
+                payment_year: parseInt(document.getElementById('payment_year').value)
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/payments`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showNotification('Платеж успешно добавлен!');
+                    document.getElementById('paymentForm').reset();
+                    loadPayments();
+                } else {
+                    throw new Error(result.detail || 'Ошибка при добавлении платежа');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Ошибка: ' + error.message, 'error');
+            }
+        }
+
+        async function editPayment(id) {
+            try {
+                const response = await fetch(`${API_URL}/payments/${id}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const payment = await response.json();
+                currentEditId = id;
+
+                document.getElementById('edit_id').value = payment.id_payment;
+                document.getElementById('edit_house_number').value = payment.id_house;
+                document.getElementById('edit_apartment_number').value = payment.apartment_number;
+                document.getElementById('edit_residents_count').value = payment.residents_count;
+                document.getElementById('edit_area').value = payment.area;
+                document.getElementById('edit_payment_amount').value = payment.payment_amount;
+                document.getElementById('edit_payment_month').value = payment.payment_month;
+                document.getElementById('edit_payment_year').value = payment.payment_year;
+
+                document.getElementById('editForm').style.display = 'block';
+                document.getElementById('editForm').scrollIntoView({ behavior: 'smooth' });
+
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Ошибка загрузки данных: ' + error.message, 'error');
+            }
+        }
+
+        async function updatePayment() {
+            if (!currentEditId) return;
+
+            const formData = {
+                id_house: parseInt(document.getElementById('edit_house_number').value),
+                apartment_number: parseInt(document.getElementById('edit_apartment_number').value),
+                residents_count: parseInt(document.getElementById('edit_residents_count').value),
+                area: parseFloat(document.getElementById('edit_area').value),
+                payment_amount: parseFloat(document.getElementById('edit_payment_amount').value),
+                payment_month: parseInt(document.getElementById('edit_payment_month').value),
+                payment_year: parseInt(document.getElementById('edit_payment_year').value)
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/payments/${currentEditId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showNotification('Платеж успешно обновлен!');
+                    cancelEdit();
+                    loadPayments();
+                } else {
+                    throw new Error(result.detail || 'Ошибка при обновлении платежа');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Ошибка: ' + error.message, 'error');
+            }
+        }
+
+        function cancelEdit() {
+            document.getElementById('editForm').style.display = 'none';
+            document.getElementById('paymentEditForm').reset();
+            currentEditId = null;
+        }
+
+        async function deletePayment(id) {
+            if (!confirm('Вы уверены, что хотите удалить этот платеж?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/payments/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showNotification('Платеж успешно удален!');
+                    loadPayments();
+                } else {
+                    const result = await response.json();
+                    throw new Error(result.detail || 'Ошибка при удалении платежа');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Ошибка: ' + error.message, 'error');
+            }
+        }
+
+        // Функция для быстрого перехода к созданию документа
+        function goToDocumentGenerator() {
+            window.location.href = '/document';
+        }
+    </script>
+</body>
+</html>
